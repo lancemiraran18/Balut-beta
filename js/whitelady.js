@@ -1,29 +1,27 @@
 import * as THREE from 'three';
+import { face } from './faces.js';
 import { add, mat } from './creatures.js';
 import { say, hush, hum, screech } from './audio.js';
 
+import { sculpt, strands } from './sculpt.js';
 const X = 1.2, Z = 139.5; // village end of the bridge
 const ahead = yaw => -Math.cos(yaw); // 1 faces across the river, -1 faces back
 console.assert(ahead(Math.PI) > 0.7 && ahead(0) < -0.2, 'look-back rule');
 
 // return a .glb scene here to swap the model; keep userData.turn
-function lady() {
-  const g = new THREE.Group(), white = mat(0xe4e6ea, { emissive: 0x20242c, side: THREE.DoubleSide }), skin = mat(0xcfc4b8), hair = mat(0x08070a, { side: THREE.DoubleSide });
-  const tube = (a, b, h, open) => new THREE.CylinderGeometry(a, b, h, 12, 1, open), ball = r => new THREE.SphereGeometry(r, 14, 10);
-  add(g, tube(0.13, 0.4, 1.35, true), white, 0, 0.68);
-  add(g, tube(0.16, 0.13, 0.45), white, 0, 1.55);
-  add(g, ball(0.14), skin, 0, 1.92);
-  add(g, new THREE.SphereGeometry(0.155, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 1.94, -0.01);
-  add(g, tube(0.15, 0.2, 1, true), hair, 0, 1.55, -0.07);
-  for (const s of [-1, 1]) {
-    add(g, new THREE.BoxGeometry(0.07, 0.75, 0.02), hair, s * 0.1, 1.65, 0.125); // hair over the face
-    add(g, tube(0.03, 0.025, 0.7), skin, s * 0.2, 1.38, 0.02);
-  }
+export function lady() {
+  const g = new THREE.Group(), W = 0xe4e6ea, S = 0xcfc4b8, H = 0x08070a, ball = r => new THREE.SphereGeometry(r, 14, 10);
+  const parts = [[[0, 0.15, 0], [0, 1, 0], 0.22, 0.11, W], [[0, 1, 0], [0, 1.35, 0], 0.11, 0.09, W], [[0, 1.45, 0], [0, 1.6, 0], 0.11, 0.125, W], [[-0.15, 1.66, 0], [0.15, 1.66, 0], 0.055, 0.055, W],
+    [[0, 1.68, 0], [0, 1.83, 0], 0.04, 0.04, S], [[0, 1.91, 0], [0, 1.95, 0], 0.11, 0.12, S], [[0, 1.85, 0.05], [0, 1.84, 0.06], 0.055, 0.035, S], [[0, 1.97, -0.035], [0, 1.97, -0.035], 0.12, 0.12, H]];
+  for (let i = 0; i < 10; i++) { const x = Math.sin(i * 0.628), z = Math.cos(i * 0.628); parts.push([[x * 0.3, 0.03, z * 0.3], [x * 0.07, 1.05, z * 0.07], 0.07, 0.03, W]); }
+  for (const s of [-1, 1]) parts.push([[s * 0.17, 1.65, 0], [s * 0.21, 1.32, 0], 0.055, 0.032, W], [[s * 0.21, 1.32, 0], [s * 0.22, 1.02, 0.03], 0.028, 0.017, S], [[s * 0.22, 1.02, 0.03], [s * 0.22, 0.9, 0.04], 0.026, 0.008, S]);
+  g.add(sculpt('lady', parts, { cell: 0.018, blend: 0.035, glow: 0x20242c }), strands(220, [0, 2.04, -0.02], 0.085, 1.2, H, { from: 1.2, to: 5.1, curl: 0.06 }),
+    strands(35, [0, 2.04, 0.02], 0.1, 0.8, H, { from: 0.25, to: 1.1, curl: 0.05 }), strands(35, [0, 2.04, 0.02], 0.1, 0.8, H, { from: -1.1, to: -0.25, curl: 0.05 }));
   const holes = new THREE.Group(), black = new THREE.MeshBasicMaterial({ color: 0 }); g.add(holes);
   for (const s of [-1, 1]) add(holes, ball(0.028), black, s * 0.045, 1.95, 0.12);
   add(holes, ball(0.035).scale(1, 1.8, 0.6), black, 0, 1.86, 0.13);
   g.userData.turn = on => holes.visible = on; holes.visible = false;
-  return g;
+  return face(g, /^puti/, [1.852, 0.122, 0.022], null, 0, 'Ang babae sa tulay', 14);
 }
 
 export function createWhiteLady({ scene, body, camera, market }) {
@@ -59,7 +57,7 @@ export function createWhiteLady({ scene, body, camera, market }) {
         return;
       }
       // following, just behind your back
-      model.position.set(THREE.MathUtils.clamp(x, -1.8, 1.8), 0.15, z - 1.8);
+      model.position.set(THREE.MathUtils.clamp(x, -1.8, 1.8), 0.2 + Math.sin(performance.now() / 300) * 0.07, z - 1.8);
       model.rotation.set(0, 0, 0);
       const facing = ahead(body.rotation.y);
       armed ||= facing > 0.7;

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { face } from './faces.js';
 import { say, hush, tiktik, screech, swish } from './audio.js';
 import { rumble } from './input.js';
 import { HOME } from './market.js';
 
+import { sculpt, strands } from './sculpt.js';
 const rand = (a, b) => a + Math.random() * (b - a);
 const test = new URLSearchParams(location.search).get('creature') === 'manananggal';
 export const mat = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...o });
@@ -27,27 +29,30 @@ const RADIO = [
 // Each creature is built here. To use a .glb later, return its scene from its builder.
 export const BUILD = {
   manananggal() {
-    const g = new THREE.Group(), cloth = mat(0x3a2630), skin = mat(0x8a7a6a), hair = mat(0x0a0808);
-    add(g, new THREE.CylinderGeometry(0.2, 0.15, 0.6, 10), cloth);
-    add(g, new THREE.ConeGeometry(0.2, 0.45, 9, 1, true), mat(0x4a0d10, { side: THREE.DoubleSide }), 0, -0.48).rotation.x = Math.PI; // torn waist
-    add(g, new THREE.SphereGeometry(0.16, 20, 16), skin, 0, 0.48);
-    add(g, new THREE.SphereGeometry(0.175, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.38), hair, 0, 0.5, -0.02);
-    add(g, new THREE.CylinderGeometry(0.17, 0.25, 0.75, 10, 1, true), mat(0x0a0808, { side: THREE.DoubleSide }), 0, 0.2, -0.1);
-    const eye = new THREE.MeshBasicMaterial({ color: 0xc0141c });
+    const g = new THREE.Group(), C = 0x3a2630, S = 0x8a7a6a, B = 0x0a0808, D = 0x4a0d10;
+    const parts = [[[0, -0.2, 0], [0, 0.02, 0], 0.11, 0.12, C], [[0, 0.04, 0], [0, 0.23, 0], 0.12, 0.16, C], [[-0.2, 0.25, 0], [0.2, 0.25, 0], 0.065, 0.065, C],
+      [[0, 0.3, 0], [0, 0.42, 0.02], 0.045, 0.045, S], [[0, 0.47, 0.02], [0, 0.5, 0.02], 0.12, 0.13, S], [[0, 0.41, 0.07], [0, 0.4, 0.09], 0.06, 0.035, S],
+      [[0, 0.5, 0.14], [0, 0.46, 0.17], 0.018, 0.015, S], [[-0.07, 0.535, 0.12], [0.07, 0.535, 0.12], 0.025, 0.025, S], [[-0.035, 0.425, 0.135], [0.035, 0.425, 0.135], 0.012, 0.012, B], [[0, 0.53, -0.04], [0, 0.53, -0.04], 0.135, 0.135, B]];
+    for (let i = 0; i < 9; i++) { const x = Math.cos(i * 0.7) * 0.08, z = Math.sin(i * 0.7) * 0.07; parts.push([[x, -0.2, z], [x * 1.5, -rand(0.34, 0.55), z * 1.5], 0.04, 0.008, D]); }
     for (const s of [-1, 1]) {
-      add(g, new THREE.SphereGeometry(0.018, 8, 6), eye, s * 0.055, 0.5, 0.15);
-      add(g, new THREE.CylinderGeometry(0.04, 0.015, 0.7, 8), skin, s * 0.25, 0.08, 0.28).rotation.x = -1.3;
+      parts.push([[s * 0.21, 0.24, 0], [s * 0.3, 0.02, 0.14], 0.05, 0.03, S], [[s * 0.3, 0.02, 0.14], [s * 0.24, 0.06, 0.48], 0.032, 0.022, S]);
+      for (const i of [-1, 0, 1]) parts.push([[s * 0.24, 0.06, 0.48], [s * 0.24 + i * 0.05, 0.01, 0.65], 0.016, 0.007, 0x2a1a14]);
     }
+    g.add(sculpt('manananggal', parts, { cell: 0.016, blend: 0.035 }), strands(170, [0, 0.6, -0.02], 0.1, 0.85, B, { from: 1.4, to: 4.9, curl: 0.14 }));
+    const eye = new THREE.MeshBasicMaterial({ color: 0xc0141c });
+    for (const s of [-1, 1]) add(g, new THREE.SphereGeometry(0.017, 8, 6), eye, s * 0.048, 0.5, 0.142);
     const shape = new THREE.Shape();
-    for (const [x, y] of [[0.5, 0.55], [1.7, 0.45], [1.35, 0.1], [1.45, -0.25], [1, -0.15], [0.85, -0.5], [0.55, -0.2], [0.2, -0.45]]) shape.lineTo(x, y);
-    const wing = new THREE.ShapeGeometry(shape), skinWing = mat(0x1c1014, { side: THREE.DoubleSide, emissive: 0x0c0508 });
+    shape.moveTo(0, 0.05); shape.lineTo(0.55, 0.58); shape.lineTo(1.75, 0.75);
+    for (const c of [[1.4, 0.4, 1.55, 0.05], [1.15, 0.05, 1.05, -0.35], [0.75, -0.15, 0.55, -0.45], [0.3, -0.15, 0, -0.25]]) shape.quadraticCurveTo(...c);
+    const membrane = new THREE.ShapeGeometry(shape), leather = mat(0x2a1218, { side: THREE.DoubleSide, emissive: 0x0c0508 }), bone = mat(0x4a3430);
+    const bones = [[1.75, 0.75], [1.55, 0.05], [1.05, -0.35], [0.55, -0.45]].map(([x, y]) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0], [0.55, 0.58], [x, y]].map(([a, b]) => new THREE.Vector3(a, b, 0))), 16, 0.016, 5));
     const wings = [-1, 1].map(s => {
-      const pivot = new THREE.Group(); pivot.position.set(s * 0.15, 0.15, -0.14); g.add(pivot);
-      add(pivot, wing, skinWing).scale.x = s; return pivot;
+      const pivot = new THREE.Group(); pivot.position.set(s * 0.15, 0.15, -0.14); pivot.scale.x = s; g.add(pivot);
+      add(pivot, membrane, leather); bones.forEach(b => add(pivot, b, bone)); return pivot;
     });
     g.userData.flap = t => wings.forEach((p, i) => p.rotation.z = (i ? 1 : -1) * Math.sin(t * 9) * 0.55);
     g.scale.setScalar(1.2);
-    return g;
+    return face(g, /^manananggal/, [0.422, 0.148, 0.03], [0.048, 0.5, 0.158], 0x8a7a6a, 'Manananggal', 24);
   },
 };
 export const createCreature = name => BUILD[name]();
@@ -55,7 +60,7 @@ export const createCreature = name => BUILD[name]();
 function item(color) {
   const material = mat(color), m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10).scale(1, 0.85, 1), material);
   add(m, new THREE.ConeGeometry(0.018, 0.04, 8), material, 0, 0.05);
-  m.position.set(0.2, -0.2, -0.45); return m;
+  m.position.set(0.08, -0.24, -0.45); return m;
 }
 
 export function createCreatures({ scene, body, camera, market, bag }) {
@@ -124,6 +129,7 @@ export function createCreatures({ scene, body, camera, market, bag }) {
 
   return {
     get held() { return held; },
+    refill() { salt += 5; },
     get label() { return [`Holding salt (${salt}).`, 'Holding garlic.', 'Holding the golden hairs: {use} to ride'][held]; },
     update(dt, pressed) {
       t += dt;
@@ -141,7 +147,7 @@ export function createCreatures({ scene, body, camera, market, bag }) {
         say(...RADIO[episode++ % RADIO.length], { pitch: 0.8 });
       }
       if (m) return hunt(dt);
-      if (!test && near(HOME) < 12) return; // home is safe
+      if (bag.calm || (!test && near(HOME) < 12)) return; // home is safe
       if (pressed.has('call') && due > 10 && Math.random() < 0.15) due = rand(6, 10); // calls attract things
       due -= dt;
       if (due < 4 && !hushed) { hushed = true; hush(10); }

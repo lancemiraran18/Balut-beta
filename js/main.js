@@ -14,6 +14,13 @@ import { createWhiteLady } from './whitelady.js';
 import { createSantelmo } from './santelmo.js';
 import { createAswang } from './aswang.js';
 
+import { createCinema } from './cinema.js';
+import { createHands } from './hands.js';
+import { createCharacter } from './characters.js';
+import { createShop } from './shop.js';
+import { createScares, LEVELS } from './scares.js';
+import { tick } from './audio.js';
+import { createStory } from './story.js';
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -28,7 +35,7 @@ const warp = () => { const [x, z, yaw] = world.spots[location.hash.slice(1)] ?? 
 warp(); addEventListener('hashchange', warp);
 camera.position.y = 1.6; camera.rotation.order = 'YXZ'; body.add(camera);
 const lamp = new THREE.PointLight(0xffa04a, 14, 22); lamp.position.set(0.55, 0.85, -0.45); lamp.shadow.bias = -0.004; lamp.shadow.camera.near = 0.1; body.add(lamp);
-const flame = new THREE.Mesh(new THREE.SphereGeometry(0.03), new THREE.MeshBasicMaterial({ color: 0xffd08a })); flame.position.copy(lamp.position); body.add(flame);
+const flame = new THREE.Mesh(new THREE.SphereGeometry(0.03), new THREE.MeshBasicMaterial({ color: 0xffd08a })); flame.position.copy(lamp.position); 
 const basket = new THREE.Group(); basket.position.set(0, 0.8, -0.45); body.add(basket);
 const weave = new THREE.MeshStandardMaterial({ color: 0x6e4a22, side: THREE.DoubleSide });
 basket.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.18, 14, 1, true), weave));
@@ -48,6 +55,13 @@ const lady = createWhiteLady({ scene, body, camera, market });
 const santelmo = createSantelmo({ scene, body, market });
 const aswang = createAswang({ scene, body, camera, market, world });
 
+const cinema = createCinema({ renderer, scene, camera, body, market });
+const hands = createHands({ camera, basket, eggs, market, body });
+const story = createStory({ scene, body, camera, market, cinema, hands, world, bag });
+const shop = createShop({ body, market, creatures });
+const scares = createScares({ camera, body });
+const mum = createCharacter('tao', { shirt: 0x7a4a5a, skin: '#b98058', bun: true, who: /^nanay/, name: undefined });
+mum.position.set(-10.8, 0.05, 39); mum.rotation.y = Math.PI / 2; scene.add(mum);
 const levels = { Low: [0.75, 0], Medium: [1, 512], High: [1.5, 1024] };
 let quality = 'High';
 function setQuality(q) {
@@ -57,7 +71,7 @@ function setQuality(q) {
   lamp.shadow.map?.dispose(); lamp.shadow.map = null;
   $('quality').textContent = `Quality: ${q}`; resize();
 }
-function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); cinema.resize(); }
 addEventListener('resize', resize); setQuality('High');
 
 const nanay = () => say('nanay_umuwi', 'Anak, umuwi ka bago sumikat ang araw.', 'My child, come home before the sun rises.', { pitch: 1.1, rate: 0.85 });
@@ -66,6 +80,7 @@ const buttons = [$('voice'), $('go'), $('quality')];
 const lock = () => { if (input.device === 'kb') renderer.domElement.requestPointerLock()?.catch?.(() => {}); };
 function play() {
   if ($('go').disabled) return; // the voice comes first
+  if (!started) warp(); // the menu camera was panning
   playing = true; $('menu').hidden = true; document.activeElement.blur(); startAudio(); lock();
   if (!started) { started = true; setTimeout(() => playing && nanay(), 1200); }
 }
@@ -81,10 +96,11 @@ const intro = $('msg').textContent;
 async function setupVoice(download) {
   const button = $('voice');
   button.disabled = true;
+  const bar = $('bar'); bar.hidden = !download; bar.value = 0;
   if (download) button.textContent = 'Downloading voice';
-  const progress = (n, total) => button.textContent = `Downloading voice ${n} of ${total}`;
+  const progress = (n, total) => { bar.value = n / total; button.textContent = `Downloading voice ${Math.round(n / total * 100)}%`; };
   const left = await loadVoice(download, download ? progress : undefined).catch(() => null);
-  button.hidden = !left; button.disabled = false;
+  bar.hidden = true; button.hidden = !left; button.disabled = false;
   button.textContent = download ? 'Retry voice download' : 'Download voice';
   $('go').disabled = left > 0 && !download;
   if (started) return; // the pause menu keeps its own message
@@ -95,6 +111,9 @@ async function setupVoice(download) {
 }
 $('voice').onclick = () => setupVoice(true);
 setupVoice(false);
+const scareButton = document.createElement('button'); $('quality').after(scareButton); buttons.push(scareButton);
+const scareText = () => scareButton.textContent = `Jumpscares: ${LEVELS[scares.level]}`;
+scareButton.onclick = () => { scares.level = (scares.level + 1) % 3; scareText(); }; scareText();
 $('quality').onclick = () => { const k = Object.keys(levels); setQuality(k[(k.indexOf(quality) + 1) % 3]); };
 const toggleGuide = mountGuide($('hint'), $('toggle'));
 // blur in game, so Space does not press the button again
@@ -106,6 +125,7 @@ document.addEventListener('visibilitychange', () => document.hidden && pause());
 
 const clock = new THREE.Clock(), fwd = new THREE.Vector3();
 let bob = 0, time = 0, shown = '';
+const vel = new THREE.Vector2(); // x, z in metres per second
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); time += dt;
@@ -121,8 +141,12 @@ renderer.setAnimationLoop(() => {
     diwata.update(dt, p);
     tiyanak.update(dt, p);
     lady.update(dt, p);
-    santelmo.update(dt);
+    story.flying || santelmo.update(dt);
+    story.update(dt, p);
     aswang.update(dt, p);
+    hands.update(dt, shop.riding);
+    cinema.update(dt);
+    if (body.position.distanceTo(mum.position) < 6) mum.rotation.y = Math.atan2(body.position.x - mum.position.x, body.position.z - mum.position.z);
     const who = market.customer?.model ?? aswang.near, close = who && body.position.distanceTo(who.position) < 6;
     if (input.inspect && close) { // zoom in and turn to the face
       const dx = who.position.x - body.position.x, dz = who.position.z - body.position.z, k = Math.min(1, dt * 10);
@@ -136,18 +160,30 @@ renderer.setAnimationLoop(() => {
     }
     camera.fov += ((input.inspect ? (close ? 14 : 30) : 72) - camera.fov) * Math.min(1, dt * 10);
     camera.updateProjectionMatrix();
-    const n = Math.max(1, Math.hypot(input.moveX, input.moveY)), speed = (tik.riding ? 13 : input.run ? 5.5 : 2.8) * dt / n;
+    shop.update(dt, p, input, story.flying || tik.riding);
+    story.move(dt, input);
+    const n = Math.max(1, Math.hypot(input.moveX, input.moveY)), speed = (tik.riding ? 13 : shop.riding ? (input.run ? 12 : 8) : input.run ? 5.5 : 2.8) * (world.wading(body.position.x, body.position.z) && !tik.riding ? 0.6 : 1) / n;
     const s = Math.sin(body.rotation.y), c = Math.cos(body.rotation.y);
-    const dx = (input.moveX * c + input.moveY * s) * speed, dz = (input.moveY * c - input.moveX * s) * speed;
-    const moved = Math.hypot(dx, dz);
-    if (world.free(body.position.x + dx, body.position.z)) body.position.x += dx;
-    if (world.free(body.position.x, body.position.z + dz)) body.position.z += dz;
+    // weight: speed up and stop over a few frames, slide along walls
+    const wantX = (input.moveX * c + input.moveY * s) * speed, wantZ = (input.moveY * c - input.moveX * s) * speed;
+    const k = 1 - Math.exp(-dt * (shop.riding ? (wantX || wantZ ? 1.8 : 0.9) : wantX || wantZ ? 9 : 12));
+    vel.x += (wantX - vel.x) * k; vel.y += (wantZ - vel.y) * k;
+    const { x: px, z: pz } = body.position;
+    if (world.free(px + vel.x * dt, body.position.z)) body.position.x += vel.x * dt; else vel.x = 0;
+    if (world.free(body.position.x, pz + vel.y * dt)) body.position.z += vel.y * dt; else vel.y = 0;
+    if (who?.visible) { // people are solid
+      const ax = body.position.x - who.position.x, az = body.position.z - who.position.z, d = Math.hypot(ax, az);
+      if (d > 0 && d < 0.65 && world.free(who.position.x + ax / d * 0.65, who.position.z + az / d * 0.65)) { body.position.x = who.position.x + ax / d * 0.65; body.position.z = who.position.z + az / d * 0.65; }
+    }
+    const moved = Math.hypot(body.position.x - px, body.position.z - pz);
     if (moved > 0.001) {
       const last = Math.floor(bob / Math.PI); bob += moved * (tik.riding ? 1.2 : 3.6);
-      if (Math.floor(bob / Math.PI) !== last) tik.riding ? hoof(0, 0, 1.5) : footstep();
+      if (Math.floor(bob / Math.PI) !== last) tik.riding ? hoof(0, 0, 1.5) : shop.riding ? tick() : story.silent || footstep();
     }
-    camera.position.y = 1.6 + Math.abs(Math.sin(bob)) * 0.045;
+    camera.position.y = 1.6 + ((story.silent && !tik.riding) || shop.riding ? 0 : Math.abs(Math.sin(bob)) * 0.045);
     camera.getWorldDirection(fwd); listen(body.position, fwd);
+    camera.rotation.z = -(vel.x * c - vel.y * s) * 0.004 - (shop.riding ? input.lookX * 1.5 : 0); // lean into moves and turns
+    scares.update(dt, !story.busy && !market.customer && !shop.open && !tik.riding);
   } else if (started || pad) {
     const live = buttons.filter(b => !b.hidden && !b.disabled);
     if (p.has('up')) sel += live.length - 1;
@@ -162,13 +198,14 @@ renderer.setAnimationLoop(() => {
     if (started && performance.now() - pausedAt > 300 && (p.has('pause') || p.has('back'))) play();
   }
   p.clear();
+  if (!started) body.rotation.y += dt * 0.04; // living backdrop behind the menu
   const flicker = Math.sin(time * 11) * 0.6 + Math.sin(time * 27) * 0.4;
-  lamp.intensity = 4 + 10 * market.courage + flicker; // the flame is your courage
+  lamp.intensity = (6 + 12 * market.courage + flicker) * (shop.oil ? 1.7 : 1); // the flame is your courage
   flame.scale.setScalar(0.4 + 0.6 * market.courage + flicker * 0.15);
   $('hint').classList.toggle('wait', market.customer?.state === 'wait');
   if (creatures.label !== shown) $('item').innerHTML = icons(shown = creatures.label);
   if (!hasPad && pad) input.device = 'kb';
   document.body.classList.toggle('pad', input.device === 'pad');
-  world.update(dt);
-  renderer.render(scene, camera);
+  world.update(dt, body.position);
+  cinema.render(quality === 'Low');
 });

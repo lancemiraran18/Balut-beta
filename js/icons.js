@@ -19,6 +19,7 @@ const BTN = {
   use: [svg(mouse('M7 2.5C4 3 2.5 5 2.5 8v2H7z'), 16), 'Left click', pad('RT', 'trigger'), 'Right trigger'],
   inspect: [svg(mouse('M9 2.5c3 .5 4.5 2.5 4.5 5.5v2H9z'), 16), 'Right mouse button', pad('LT', 'trigger'), 'Left trigger'],
   shirt: [key('R'), 'R key', pad('LB', 'bumper'), 'Left bumper'],
+  bike: [key('B'), 'B key', stick('R3'), 'Press right stick'],
   hide: [key('H'), 'H key', svg('<circle cx="12" cy="12" r="10"/><path d="M7 7.5h7v6H7zM10 10.5h7v6h-7z"/>'), 'View button'],
   pause: [key('Esc'), 'Escape key', svg('<circle cx="12" cy="12" r="10"/><path d="M7 8.5h10M7 12h10M7 15.5h10"/>'), 'Menu button'],
 };
@@ -29,10 +30,10 @@ export const icons = text => text.replace(/\{(\w+)\}/g, (m, a) => BTN[a] ? icon(
 const GUIDE = [
   ['Walk', ['move', 'Move'], ['look', 'Look'], ['run', 'Run']],
   ['Sell balut', ['call', 'Call out'], ['talk', 'Talk or sell', 1], ['back', 'Refuse', 1], ['inspect', 'Hold to look closely', 1]],
-  ['Stay safe', ['item', 'Choose item'], ['use', 'Use item'], ['shirt', 'Hold to turn shirt'], ['tabi', 'Say tabi-tabi po']],
+  ['Stay safe', ['item', 'Choose item'], ['use', 'Use item'], ['shirt', 'Hold to turn shirt'], ['tabi', 'Say tabi-tabi po'], ['bike', 'Bicycle (buy it first)']],
 ];
 const guide = () => icons(GUIDE.map(([title, ...rows]) => `<section><h2>${title}</h2>${rows.map(([a, label, lit]) => `<p${lit ? ' class="w"' : ''}><span>{${a}}</span>${label}</p>`).join('')}</section>`).join('') +
-  '<footer>At home, {talk} refills eggs and salt. {pause} pauses</footer>');
+  '<footer>At home, {talk} refills eggs and salt. At the store, {talk} opens the shop. {pause} pauses</footer>');
 
 // H or View toggles the panel; the choice is remembered. Returns the toggle.
 export function mountGuide(panel, button) {

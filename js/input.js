@@ -1,7 +1,7 @@
 export const input = { device: 'kb', moveX: 0, moveY: 0, lookX: 0, lookY: 0, run: false, inspect: false, pressed: new Set() };
 const DEAD = 0.15, keys = {};
-const KEYS = { KeyE: 'talk', KeyQ: 'back', Space: 'call', Escape: 'pause', Digit1: 'item1', Digit2: 'item2', Digit3: 'item3', KeyT: 'tabi', KeyH: 'hide' };
-const PAD = { 0: 'talk', 1: 'back', 2: 'call', 3: 'tabi', 9: 'pause', 12: 'up', 13: 'down', 7: 'use', 8: 'hide', 14: 'prev', 15: 'next' };
+const KEYS = { KeyE: 'talk', KeyQ: 'back', Space: 'call', Escape: 'pause', Digit1: 'item1', Digit2: 'item2', Digit3: 'item3', KeyT: 'tabi', KeyH: 'hide', KeyB: 'bike', Digit4: 'item4', Digit5: 'item5', ArrowUp: 'up', ArrowDown: 'down' };
+const PAD = { 0: 'talk', 1: 'back', 2: 'call', 3: 'tabi', 9: 'pause', 12: 'up', 13: 'down', 7: 'use', 8: 'hide', 14: 'prev', 15: 'next', 11: 'bike' };
 let mx = 0, my = 0, prev = [], stickWas = 0, latch = false;
 addEventListener('keydown', e => { keys[e.code] = true; input.device = 'kb'; if (!e.repeat && KEYS[e.code]) input.pressed.add(KEYS[e.code]); });
 addEventListener('keyup', e => keys[e.code] = false);

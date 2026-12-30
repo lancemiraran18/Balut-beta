@@ -87,6 +87,7 @@ export function say(id, tagalog, english, { pitch = 1, rate = 1 } = {}) {
   hold(7);
   speechSynthesis.cancel(); speaking?.stop(); speaking = null;
   const mine = ++turn;
+  line = { id, until: (ctx?.currentTime ?? 0) + 0.5 + tagalog.length * 0.075 / rate };
   const browserVoice = () => {
     const u = new SpeechSynthesisUtterance(tagalog);
     const fil = speechSynthesis.getVoices().filter(v => /^(fil|tl)\b/i.test(v.lang));
@@ -102,6 +103,7 @@ export function say(id, tagalog, english, { pitch = 1, rate = 1 } = {}) {
     const speed = pitch ** 0.25; // creatures sound bigger or smaller, as their pitch asks
     speaking = new AudioBufferSourceNode(ctx, { buffer, playbackRate: speed });
     speaking.connect(ctx.destination); speaking.start();
+    line.an = ctx.createAnalyser(); line.an.fftSize = 256; speaking.connect(line.an); line.until = ctx.currentTime + buffer.duration / speed;
     hold(Math.max(7, buffer.duration / speed + 1)); // long lines keep their subtitle
   }, () => { if (mine === turn) browserVoice(); });
 }
@@ -151,3 +153,33 @@ export function hoof(dx, dz, loud) { // clip-clop
   }
 }
 export const neigh = () => { for (let i = 0; i < 7; i++) tone(950 - i * 80, ctx.currentTime + i * 0.09, 0.11, 0.14, { type: 'sawtooth', to: 750 - i * 80 }); };
+
+let line = { id: '', until: 0 }, bed;
+const wave = new Uint8Array(256);
+export function talking() { // [line id, mouth opening 0..1]
+  if (!ctx || ctx.currentTime > line.until) return ['', 0];
+  if (!line.an) return [line.id, Math.abs(Math.sin(ctx.currentTime * 13) * Math.sin(ctx.currentTime * 7.3))];
+  line.an.getByteTimeDomainData(wave);
+  return [line.id, Math.min(1, wave.reduce((s, v) => s + Math.abs(v - 128), 0) / 3200)];
+}
+export function stinger() {
+  for (const f of [220, 233, 311, 329]) tone(f, ctx.currentTime, 1.8, 0.06, { type: 'sawtooth', to: f * 0.5 });
+  tone(46, ctx.currentTime, 2.2, 0.6);
+}
+export function crack() {
+  const f = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 2500 }); f.connect(ctx.destination);
+  for (const d of [0, 0.12, 0.17]) shape(new AudioBufferSourceNode(ctx, { buffer: noiseBuf }), ctx.currentTime + d, 0.05, 0.35, f);
+}
+export const tick = () => ctx && tone(1700, ctx.currentTime, 0.025, 0.03, { type: 'square' });
+export const creak = () => ctx && tone(95, ctx.currentTime, 0.9, 0.09, { type: 'sawtooth', to: 170 });
+export function drone(fear) {
+  if (!bed) {
+    bed = new GainNode(ctx, { gain: 0 }); bed.connect(ctx.destination);
+    for (const frequency of [48, 50.7, 72.3]) { const o = new OscillatorNode(ctx, { frequency, type: 'triangle' }); o.connect(bed); o.start(); }
+  }
+  bed.gain.setTargetAtTime(0.02 + fear * 0.11, ctx.currentTime, 1);
+}
+export function howl() {
+  const out = at(rand(-14, 14), rand(-14, 14)), t = ctx.currentTime;
+  tone(420, t, 0.9, 0.16, { type: 'triangle', to: 760, out }); tone(760, t + 0.85, 1.4, 0.13, { type: 'triangle', to: 330, out });
+}

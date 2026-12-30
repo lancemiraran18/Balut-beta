@@ -1,15 +1,21 @@
 import * as THREE from 'three';
+import { face } from './faces.js';
 
 const pick = a => a[Math.random() * a.length | 0];
-const limb = (r1, r2, h) => new THREE.CylinderGeometry(r1, r2, h, 10);
+const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 4, 10).translate(0, -len / 2, 0); // hangs from its joint
 const G = {
-  leg: limb(0.075, 0.055, 0.82), torso: limb(0.2, 0.16, 0.66), arm: limb(0.055, 0.04, 0.66),
-  head: new THREE.SphereGeometry(0.16, 40, 28),
-  hair: new THREE.SphereGeometry(0.172, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.35),
-  back: new THREE.SphereGeometry(0.17, 20, 16, Math.PI, Math.PI, Math.PI * 0.25, Math.PI * 0.6),
+  thigh: cap(0.078, 0.36), shin: cap(0.055, 0.36), upper: cap(0.052, 0.25), fore: cap(0.038, 0.24),
+  torso: new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.145, 0.17], [0.175, 0.4], [0.2, 0.52], [0.15, 0.6], [0.05, 0.64]].map(p => new THREE.Vector2(...p)), 16).scale(1, 1, 0.68),
+  hips: new THREE.SphereGeometry(0.14, 14, 10).scale(1, 0.8, 0.7),
+  neck: new THREE.CylinderGeometry(0.05, 0.062, 0.12, 10),
+  head: new THREE.SphereGeometry(0.16, 40, 28).scale(0.9, 1.07, 0.95),
+  nose: new THREE.ConeGeometry(0.022, 0.055, 8), ear: new THREE.SphereGeometry(0.03, 8, 8).scale(0.45, 1, 0.8),
+  hair: new THREE.SphereGeometry(0.17, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.34).scale(0.92, 1.08, 0.98),
+  back: new THREE.SphereGeometry(0.168, 20, 16, Math.PI, Math.PI, Math.PI * 0.2, Math.PI * 0.6).scale(0.92, 1.07, 0.97),
+  hand: new THREE.SphereGeometry(0.043, 8, 8).scale(0.7, 1.3, 0.9),
+  foot: new THREE.CapsuleGeometry(0.048, 0.12, 4, 8).rotateX(Math.PI / 2).scale(1, 0.7, 1),
   blob: new THREE.CircleGeometry(0.36, 20).rotateX(-Math.PI / 2),
 };
-
 function faceTexture(type, skin) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
   const g = c.getContext('2d');
@@ -37,15 +43,47 @@ function faceTexture(type, skin) {
 export function createCharacter(type, look = {}) { // look fixes shirt, skin and hair for a copy
   const g = new THREE.Group(), solid = type !== 'multo'; // ghosts cast no shadow
   const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
-  const add = (geo, material, x, y, z = 0) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = solid; g.add(m); return m; };
-  const shirt = mat(type === 'tanod' ? 0x2f4a2a : look.shirt ?? pick([0x8a3b2e, 0x2f4f6f, 0xd8cfb8, 0x5a6b3a, 0x6b4a6e])), pants = mat(0x26262b), hair = mat(0x14100e);
-  for (const s of [-1, 1]) { add(G.leg, pants, s * 0.1, 0.41); add(G.arm, shirt, s * 0.26, 1.1).rotation.z = s * 0.13; }
-  add(G.torso, shirt, 0, 1.14);
-  add(G.head, new THREE.MeshStandardMaterial({ map: faceTexture(type, look.skin ?? pick(['#b98058', '#a46e48', '#c8946a'])), roughness: 0.8 }), 0, 1.64);
-  add(G.hair, hair, 0, 1.645);
-  if (look.bun ?? Math.random() < 0.5) add(G.back, hair, 0, 1.6).scale.y = 1.6;
+  const add = (parent, geo, material, x, y, z = 0) => { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = solid; parent.add(m); return m; };
+  const tone = look.skin ?? pick(['#b98058', '#a46e48', '#c8946a']), skin = mat(tone);
+  const shirt = mat(type === 'tanod' ? 0x2f4a2a : look.shirt ?? pick([0x8a3b2e, 0x2f4f6f, 0xd8cfb8, 0x5a6b3a, 0x6b4a6e])), pants = mat(0x26262b), hair = mat(0x14100e), rubber = mat(0x1d4a6a);
+  const legs = [], arms = [];
+  for (const s of [-1, 1]) {
+    const leg = add(g, G.thigh, pants, s * 0.09, 0.9), knee = add(leg, G.shin, pants, 0, -0.41);
+    add(knee, G.foot, skin, 0, -0.43, 0.05); add(knee, G.foot, rubber, 0, -0.46, 0.05).scale.set(1.15, 0.45, 1.15); // tsinelas
+    const arm = add(g, G.upper, shirt, s * 0.23, 1.37), elbow = add(arm, G.fore, skin, 0, -0.28);
+    arm.rotation.z = s * 0.1; elbow.rotation.x = -0.18;
+    add(elbow, G.hand, skin, 0, -0.29);
+    add(g, G.ear, skin, s * 0.145, 1.64);
+    add(g, G.hand, shirt, s * 0.19, 1.37).scale.setScalar(1.8); // shoulder
+    legs.push([leg, knee]); arms.push(arm);
+  }
+  add(g, G.hips, pants, 0, 0.9);
+  const torso = add(g, G.torso, shirt, 0, 0.9);
+  add(g, G.neck, skin, 0, 1.53);
+  add(g, G.head, new THREE.MeshStandardMaterial({ map: faceTexture(type, tone), roughness: 0.8 }), 0, 1.66);
+  add(g, G.nose, skin, 0, 1.655, 0.155).rotation.x = 0.25;
+  add(g, G.hair, hair, 0, 1.667);
+  if (look.bun ?? Math.random() < 0.5) add(g, G.back, hair, 0, 1.62).scale.y = 1.6;
   // contact shadow, so the "no shadow" clue also works on Low quality
-  if (solid) add(G.blob, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0.035).castShadow = false;
+  if (solid) add(g, G.blob, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0.035).castShadow = false;
+  // walk cycle driven by how far the model really moved; no caller has to animate it
+  const last = new THREE.Vector3(); let phase = 0, swing = 0;
+  torso.onBeforeRender = () => {
+    const d = Math.min(0.2, Math.hypot(g.position.x - last.x, g.position.z - last.z)); last.copy(g.position);
+    phase += d * 4.5; swing += ((d > 0.002 ? 0.5 : 0) - swing) * 0.15;
+    legs.forEach(([leg, knee], i) => { const a = phase + i * Math.PI; leg.rotation.x = Math.sin(a) * swing; knee.rotation.x = Math.max(0, Math.cos(a)) * swing * 1.4; arms[i].rotation.x = -Math.sin(a) * swing * 0.7 - (i ? (g.userData.talk ?? 0) * 0.5 + (g.userData.reach ?? 0) : 0); });
+  };
+  const head = new THREE.Group(); head.position.y = 1.56; g.add(head);
+  face(g, look.who ?? /^(cust|tanod|engkanto|multo|aswang)/, [1.594, 0.145, 0.022], [0.032, 1.679, 0.152], tone, 'name' in look ? look.name : '', 6);
+  for (const o of [...g.children]) if (o !== head && o.position.y > 1.55) { o.position.y -= 1.56; head.add(o); }
+  const walk = torso.onBeforeRender;
+  torso.onBeforeRender = () => {
+    walk();
+    const now = performance.now() / 1000, talk = g.userData.talk ?? 0, snap = g.userData.snarl;
+    head.rotation.set(Math.sin(now * 9) * talk * 0.1 + Math.sin(now * 0.7) * 0.04, Math.sin(now * 0.45 + phase) * 0.14, snap ? 0.5 + Math.sin(now * 31) * 0.15 : Math.sin(now * 0.9) * 0.035);
+    torso.rotation.y = Math.sin(phase) * swing * 0.3;
+    for (const arm of arms) arm.children[0].rotation.x = -0.18 - swing * 0.8;
+  };
   return g;
 }
 export function disposeCharacter(g) {

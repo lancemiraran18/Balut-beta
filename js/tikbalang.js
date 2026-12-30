@@ -1,33 +1,36 @@
 import * as THREE from 'three';
+import { face } from './faces.js';
 import { BUILD, add, mat, createCreature } from './creatures.js';
 import { say, hush, hoof, neigh } from './audio.js';
 import { input } from './input.js';
 
+import { sculpt, strands } from './sculpt.js';
 const rand = (a, b) => a + Math.random() * (b - a);
 const ZONE = { x: -120, z: 0, half: 30 }; // the looping stretch of bamboo forest
 
 // To use a .glb later, return its scene here; keep userData.hairs (3 objects).
 BUILD.tikbalang = () => {
-  const g = new THREE.Group(), hide = mat(0x2a1a12), mane = mat(0x0c0806);
+  const g = new THREE.Group(), S = 0x3a241a, H = 0x0c0806, K = 0x14100c;
   const tube = (top, bottom, h) => new THREE.CylinderGeometry(top, bottom, h, 8);
+  const parts = [[[-0.11, 1.38, 0], [0.11, 1.38, 0], 0.13, 0.13, S], [[0, 1.45, 0], [0, 1.85, 0.02], 0.12, 0.14, S], [[0, 1.95, 0], [0, 2.18, 0.02], 0.19, 0.22, S], [[-0.27, 2.2, 0], [0.27, 2.2, 0], 0.1, 0.1, S],
+    [[0, 2.25, 0.02], [0, 2.65, 0.25], 0.13, 0.085, S], [[0, 2.73, 0.25], [0, 2.71, 0.34], 0.115, 0.1, S], [[0, 2.7, 0.36], [0, 2.46, 0.66], 0.085, 0.06, S], [[0, 2.58, 0.32], [0, 2.41, 0.57], 0.055, 0.04, S]];
   for (const s of [-1, 1]) {
-    add(g, tube(0.12, 0.07, 0.75), hide, s * 0.18, 1.15, 0.12).rotation.x = -0.45; // thigh
-    add(g, tube(0.07, 0.05, 0.85), hide, s * 0.18, 0.42, 0.1).rotation.x = 0.35; // shin
-    add(g, tube(0.06, 0.05, 1.1), hide, s * 0.36, 1.65, 0.05).rotation.z = s * 0.15; // long arm
-    add(g, new THREE.ConeGeometry(0.05, 0.18, 6), hide, s * 0.09, 2.92, 0.22);
-    add(g, new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd9531e }), s * 0.13, 2.74, 0.36);
+    parts.push([[s * 0.035, 2.46, 0.71], [s * 0.035, 2.46, 0.71], 0.018, 0.018, K], [[s * 0.07, 2.82, 0.22], [s * 0.13, 3.06, 0.2], 0.042, 0.008, S],
+      [[s * 0.31, 2.2, 0], [s * 0.46, 1.62, -0.02], 0.085, 0.05, S], [[s * 0.46, 1.62, -0.02], [s * 0.44, 1.02, 0.14], 0.055, 0.03, S],
+      [[s * 0.14, 1.38, 0], [s * 0.2, 0.9, 0.32], 0.11, 0.06, S], [[s * 0.2, 0.9, 0.32], [s * 0.2, 0.42, -0.1], 0.065, 0.038, S], [[s * 0.2, 0.42, -0.1], [s * 0.2, 0.14, 0.08], 0.038, 0.032, S], [[s * 0.2, 0.11, 0.09], [s * 0.2, 0.04, 0.12], 0.045, 0.07, K]);
+    for (const i of [-1, 0, 1]) parts.push([[s * 0.44, 1.02, 0.14], [s * 0.44 + i * 0.05, 0.76, 0.22], 0.022, 0.01, K]);
+    add(g, new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd9531e }), s * 0.098, 2.75, 0.34);
   }
-  add(g, tube(0.26, 0.18, 0.8), hide, 0, 1.85);
-  add(g, tube(0.11, 0.17, 0.6), hide, 0, 2.42, 0.14).rotation.x = 0.5; // neck
-  add(g, tube(0.1, 0.16, 0.6), hide, 0, 2.68, 0.45).rotation.x = 1.9; // horse head
-  add(g, tube(0.02, 0.08, 0.7), mane, 0, 1.2, -0.3).rotation.x = 0.5; // tail
-  for (let i = 0; i < 6; i++) add(g, new THREE.BoxGeometry(0.06, 0.22, 0.1), mane, 0, 2.75 - i * 0.14, 0.04 - i * 0.03);
+  g.add(sculpt('tikbalang', parts, { cell: 0.028, blend: 0.06 }),
+    strands(120, [0, 2.84, 0.16], 0.07, 0.65, H, { from: 1.8, to: 4.5, curl: 0.2, width: 0.02 }),
+    strands(80, [0, 2.45, 0.02], 0.09, 0.55, H, { from: 2.2, to: 4.1, curl: 0.15, width: 0.02 }),
+    strands(70, [0, 1.4, -0.14], 0.03, 1, H, { from: 2.6, to: 3.7, curl: 0.3, width: 0.02 }));
   const gold = new THREE.MeshBasicMaterial({ color: 0xffc83a });
   g.userData.hairs = [-1, 0, 1].map(i => {
-    const h = add(g, tube(0.012, 0.012, 0.38), gold, i * 0.07, 2.55 - Math.abs(i) * 0.12, -0.1);
+    const h = add(g, tube(0.012, 0.004, 0.42), gold, i * 0.08, 2.5 - Math.abs(i) * 0.12, -0.2);
     h.rotation.x = -0.5; return h;
   });
-  return g;
+  return face(g, /^tikbalang/, [2.43, 0.69, 0.045], [0.098, 2.75, 0.362], S, 'Tikbalang', 14);
 };
 
 export function createTikbalang({ scene, body, bag, creatures }) {

@@ -19,7 +19,7 @@ const GREET = [
 ];
 
 export function createMarket({ scene, body, world, eggs }) {
-  let c = null, due = 0, next = '', money = 0, courage = 1, beat = 0, told = false;
+  let c = null, due = 0, next = '', money = 0, courage = 1, beat = 0, told = false, guard = 1;
   const near = p => Math.hypot(body.position.x - p.x, body.position.z - p.z);
   const stocked = () => eggs.some(e => e.visible);
 
@@ -74,7 +74,7 @@ export function createMarket({ scene, body, world, eggs }) {
   }
   const caught = () => { remove(); hurt(0.4); };
   function hurt(amount) {
-    courage -= amount; gong(); rumble(1, 700);
+    courage -= amount * guard; gong(); rumble(1, 700);
     if (courage > 0) return say('isko_takot', 'Diyos ko...', 'It is gone, but your flame is weak.');
     courage = 1; money = Math.floor(money / 2); body.position.set(0, 0, 46);
     say('nanay_nangyari', "Anak! Ano'ng nangyari sa 'yo?", 'You woke at home with half your money gone.', { pitch: 1.1 });
@@ -83,6 +83,8 @@ export function createMarket({ scene, body, world, eggs }) {
   return {
     goal: GOAL, hurt, take, offend,
     bless() { courage = 1; },
+    charm() { guard = 0.5; },
+    restock() { eggs.forEach(e => { e.visible = true; e.material = warm; }); },
     get soldCold() { return soldCold; },
     pay(amount) { money += amount; coin(); },
     get money() { return money; }, get courage() { return courage; }, get customer() { return c; },

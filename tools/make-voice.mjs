@@ -15,6 +15,9 @@ const CAST = {
 const RADIO = 'old Filipino AM radio horror drama announcer, theatrical and urgent, suspense building to a warning';
 // id: [how to act it, what to say]. Most heard first, so a quota stop still leaves the common lines done.
 const LINES = {
+  isko_kampana: ['anxious, hearing the dawn bells', 'Kampana na. Kailangan ko nang umuwi.'],
+  isko_dahon: ['confused and uneasy', 'Bakit tuyong dahon ang mga barya ko?'],
+  isko_umaga: ['tired and defeated', 'Inabot ako ng umaga.'],
   nanay_umuwi: ['tender and worried, a mother sending her child into the night, soft and pleading', 'Anak, <short pause> umuwi ka bago sumikat ang araw.'],
   isko_call: ["a balut vendor's street cry, loud and sing-song, the first word stretched long into the quiet night", 'Baluuut! <short pause> Penoy!'],
   cust_pabili: ['relaxed and friendly, calling over a street vendor', 'Pabili nga ng balut.'],

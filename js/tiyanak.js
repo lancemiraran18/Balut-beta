@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { add, mat } from './creatures.js';
 import { say, hush, cry, screech } from './audio.js';
 
+import { sculpt, strands } from './sculpt.js';
 const PATCHES = [[55, -102], [-104, -102], [-60, 128]]; // tall grass beside the paths
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // return a .glb scene here to swap the model; keep userData.turn
-function baby() {
+export function baby() {
   const g = new THREE.Group(), ball = r => new THREE.SphereGeometry(r, 14, 10), flat = color => new THREE.MeshBasicMaterial({ color });
-  add(g, ball(0.16).scale(0.9, 0.75, 1.4), mat(0xd8d2c2, { emissive: 0x1c1a18 }), 0, 0, -0.05);
-  add(g, ball(0.11), mat(0xb98566), 0, 0.05, 0.2);
+  const W = 0xd8d2c2, S = 0xb98566;
+  const parts = [[[0, 0, -0.22], [0, 0.01, 0.06], 0.055, 0.11, W], [[-0.09, 0.02, 0.07], [0.07, 0.09, -0.04], 0.025, 0.025, W], [[0, 0.05, 0.19], [0, 0.055, 0.205], 0.095, 0.095, S], [[0, 0.055, 0.292], [0, 0.05, 0.302], 0.012, 0.014, S]];
+  for (const s of [-1, 1]) parts.push([[s * 0.09, 0.05, 0.18], [s * 0.105, 0.06, 0.18], 0.022, 0.018, S], [[s * 0.09, 0.02, 0.08], [s * 0.055, 0.09, 0.15], 0.028, 0.02, S]);
+  g.add(sculpt('tiyanak', parts, { cell: 0.01, blend: 0.02, glow: 0x0e0d0c }));
   const eye = flat(0x1a0e08), eyes = [-1, 1].map(s => add(g, ball(0.016), eye, s * 0.04, 0.075, 0.3));
   const maw = new THREE.Group(); g.add(maw);
   add(maw, ball(0.045), flat(0x1a0406), 0, 0.01, 0.28);
@@ -52,7 +55,7 @@ export function createTiyanak({ scene, body, camera, market }) {
       if ((wait -= dt) > 0) return;
       model.visible = true;
       const dx = PATCHES[patch][0] - body.position.x, dz = PATCHES[patch][1] - body.position.z, d = Math.hypot(dx, dz);
-      model.rotation.set(0, Math.atan2(-dx, -dz), 0);
+      model.rotation.set(0, Math.atan2(-dx, -dz), Math.sin(performance.now() / 180) * 0.2);
       if (d > 40) { heard = asked = false; return; }
       if (!heard) { heard = true; beat = 1.5; hush(12); say('isko_iyak', 'May umiiyak na sanggol...?', 'A baby is crying...?'); }
       if ((beat -= dt) <= 0) { beat = rand(2.5, 4); cry(dx, dz); }

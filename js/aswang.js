@@ -8,7 +8,7 @@ const LURKS = [[40, 1], [4, -95], [-60, 134]];
 
 export function createAswang({ scene, body, camera, market, world }) {
   // identical except the reflection in the eyes
-  const rosa = createCharacter('tao', LOOK), copy = createCharacter('aswang', LOOK);
+  const rosa = createCharacter('tao', { ...LOOK, who: /^(rosa|aswang_sus)/ }), copy = createCharacter('aswang', { ...LOOK, who: /^(rosa|aswang_sus)/ });
   rosa.position.set(DOOR[0], 0, DOOR[1]); copy.visible = false; scene.add(rosa, copy);
   const from = new THREE.Vector3(), face = new THREE.Vector3(), dir = new THREE.Vector3();
   const voice = { pitch: 1.2, rate: 0.9 }; // both share it, on purpose

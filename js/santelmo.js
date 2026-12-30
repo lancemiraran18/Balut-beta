@@ -16,7 +16,7 @@ export function createSantelmo({ scene, body, market }) {
   return {
     update(dt) {
       t += dt;
-      if (murk > 0 && (murk -= dt) <= 0) scene.fog.density = 0.045;
+      if (murk > 0 && (murk -= dt) <= 0) scene.fog.density = 0.033;
       if ((wait -= dt) > 0) return;
       const x = SPOTS[spot], d = Math.hypot(body.position.x - x, body.position.z - z);
       if (d > 30) return reset();

@@ -3,12 +3,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
 body{margin:0;overflow:hidden;background:#0a1226;color:#f1ddb0;font:20px 'Patrick Hand',cursive}
-#menu{position:fixed;inset:0;display:grid;place-content:center;background:#0a1226cc}
+#menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 45%,#0a122633,#050914e6)}
 #menu[hidden]{display:none}
-.board{background:repeating-linear-gradient(0deg,#6b4526 0 46px,#4d301a 46px 49px);border:8px solid #b98d57;padding:24px 36px;text-align:center;transform:rotate(-1deg);max-width:min(440px,80vw)}
-h1{margin:0;font-size:44px;color:#ffd27a;text-shadow:3px 3px #5a1410}
-button{display:block;width:100%;margin-top:12px;padding:8px;font:inherit;background:#d9bc86;color:#2b1a0c;border:3px solid #2b1a0c;cursor:pointer}
-button.sel,button:focus-visible{background:#ffd27a;outline:3px solid #fff3d0}
+.board{position:relative;width:min(420px,82vw);text-align:center}
+.board::before{content:'';position:absolute;top:-100vh;left:18%;right:18%;height:100vh;border:solid #8b6b42;border-width:0 3px}
+header{position:relative;background:repeating-linear-gradient(2deg,#0000 0 9px,#0002 9px 10px),#1f5c57;border:6px solid #e9d29a;border-radius:6px;padding:14px 12px 18px;transform:rotate(-1.5deg);box-shadow:0 10px 0 #0006}
+h1{margin:0;font-size:clamp(34px,8vw,54px);font-weight:400;line-height:1;color:#ffe3a0;text-shadow:3px 3px #8c1f16}
+header small{display:block;margin-top:8px;font-size:19px;color:#f6ead0}
+.card{margin:14px 14px 0;padding:14px 20px 18px;background:#b9915c;color:#2b1a0c;box-shadow:0 8px 0 #0006;transform:rotate(.8deg)}
+.card p{margin:0 0 6px;line-height:1.25}
+progress{width:100%;height:16px;margin-top:10px;appearance:none;border:3px solid #2b1a0c;background:#e8d3a6}
+progress[hidden]{display:none}
+progress::-webkit-progress-bar{background:#e8d3a6}
+progress::-webkit-progress-value{background:#8c1f16}
+progress::-moz-progress-bar{background:#8c1f16}
+button{display:block;width:100%;margin-top:10px;padding:9px;font:inherit;font-size:22px;background:#f1ddb0;color:#2b1a0c;border:3px solid #2b1a0c;border-radius:3px;cursor:pointer}
+button:hover:not(:disabled),button.sel,button:focus-visible{background:#8c1f16;color:#ffe9bd;outline:3px solid #ffe3a0}
 button[hidden]{display:none}
 button:disabled{opacity:.5;cursor:default}
 #sub{position:fixed;bottom:64px;left:0;right:0;text-align:center;font-size:24px;text-shadow:0 2px 4px #000;pointer-events:none}
@@ -43,8 +53,8 @@ kbd .ico{height:14px;width:14px}
 </style>
 <div id="sub"></div><div id="item"></div>
 <aside id="guide"><button id="toggle"></button><div id="hint"></div></aside>
-<div id="menu"><div class="board"><h1>Balut sa Hatinggabi</h1>
+<div id="menu"><div class="board"><header><h1>Balut sa Hatinggabi</h1><small>Balut at penoy, mainit pa</small></header><div class="card">
 <p id="msg">Click the sign or press a key to begin. Using a controller? Press any button on it.</p>
-<button id="voice" hidden>Download voice</button><button id="go" disabled>Start</button><button id="quality">Quality: High</button></div></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<progress id="bar" max="1" value="0" hidden aria-label="Voice download"></progress><button id="voice" hidden>Download voice</button><button id="go" disabled>Start</button><button id="quality">Quality: High</button></div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="js/main.js"></script>
